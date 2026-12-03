@@ -424,6 +424,7 @@ textarea.f-ta { width:100%; box-sizing:border-box; border:1px solid #ddd; border
 <div class="flow-note" style="margin-bottom:6px;">お申し込み方法をお選びください。下のボタンで、それぞれの場所へ移動します。</div>
 <button class="btn-gold" style="width:100%;margin-bottom:8px;" onclick="jumpTo('secForm')">📋 申込フォームで申し込む</button>
 <button class="btn-line" id="chooserLineBtn" style="display:none;" onclick="jumpTo('secRepeat')">💬 LINEで申し込む（2回目以上の方）</button>
+<div class="flow-note" id="chooserLineNote" style="display:none;">※LINEでのお申し込みは、スマートフォンがおすすめです。</div>
 <div class="flow-note" id="chooserFirstNote" style="display:none;">※LINEでのご予約は、2回目以降の方のみとなります。はじめての方は申込フォームからお申し込みください。</div>
 </div>
 
@@ -1101,6 +1102,7 @@ document.getElementById('summaryText').innerText = sum;
 initForm();
 document.getElementById('secRepeat').style.display = isRepeat? 'block': 'none';
 document.getElementById('chooserLineBtn').style.display = isRepeat? 'block': 'none';
+document.getElementById('chooserLineNote').style.display = isRepeat? 'block': 'none';
 document.getElementById('chooserFirstNote').style.display = isFirst? 'block': 'none';
 document.getElementById('secFirst').style.display = isFirst? 'block': 'none';
 
