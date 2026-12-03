@@ -195,14 +195,15 @@ border-radius: 12px;
 font-weight: bold; color: #4e7a58; font-size: 0.95em; margin-bottom: 10px;
 }
 .rec-item {
-display: flex; align-items: flex-start; gap: 10px;
 background: white; border: 1px solid #dde8dd; border-radius: 10px;
 padding: 10px 12px; margin-bottom: 8px;
 }
 .rec-item:last-child { margin-bottom: 0;}
-.rec-body { flex: 1; min-width: 0;}
-.rec-reason { font-size: 0.82em; color: #7aab8a; margin-top: 2px;}
+.rec-head { display: flex; align-items: flex-start; gap: 10px;}
+.rec-head .card-name-row { flex: 1; min-width: 0;}
+.rec-reason { font-size: 0.82em; color: #7aab8a; margin-top: 4px;}
 .rec-price { font-size: 0.85em; font-weight: bold; color: var(--gold); white-space: nowrap;}
+.rec-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px;}
 .rec-add-btn {
 padding: 9px 14px; min-height: 44px;
 border-radius: 22px; border: 1px solid #7aab8a;
@@ -235,7 +236,7 @@ border-color: #c8b89a;
 }
 .opt-card b { font-size: 0.93em;}
 .card-body { flex: 1; min-width: 0; pointer-events: none;}
-.card-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:4px;}
+.card-name-row { display:block; line-height:1.5;}
 .time-price-row {
 display: flex; align-items: baseline;
 margin-top: 3px; font-size: 0.84em; max-width: 320px;
@@ -332,6 +333,22 @@ margin-top:10px; height:480px;
 width:100%; border:1px solid #eee; border-radius:12px;
 margin-top:10px; height:900px;
 }
+
+/* ===== 申込フォーム ===== */
+.f-label { display:block; font-size:0.86em; font-weight:bold; color:var(--dark-gold); margin:14px 0 6px;}
+.f-req { color:#c0392b; font-size:0.82em; margin-left:4px;}
+.f-row { display:flex; gap:8px;}
+.f-row > * { flex:1; min-width:0;}
+.f-note { font-size:0.78em; color:#999; margin-top:4px; line-height:1.5;}
+.f-radio { display:block; background:#faf9f5; border:1px solid #e5e0cd; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:0.92em; cursor:pointer;}
+.f-radio input { margin-right:8px;}
+textarea.f-ta { width:100%; box-sizing:border-box; border:1px solid #ddd; border-radius:10px; padding:10px; font-size:0.95em; font-family:inherit;}
+.f-end { font-size:0.9em; color:#178a4c; margin-top:6px; font-weight:bold;}
+.f-warn { font-size:0.88em; color:#c0392b; font-weight:bold; margin-top:4px; line-height:1.5;}
+.f-full { width:100%; box-sizing:border-box;}
+.f-time { width:100%; box-sizing:border-box; margin-top:8px;}
+.f-err { background:#fdf0ee; border:1px solid #e8b4ac; color:#922b21; border-radius:10px; padding:10px 12px; font-size:0.88em; margin-top:12px; display:none;}
+.confirm-box { background:#faf9f5; padding:16px; border-radius:10px; border:1px dashed #dcd8c0; font-size:0.92em; white-space:pre-wrap; color:#333; margin-bottom:12px;}
 .loading-msg { text-align:center; color:#aaa; font-size:0.88em; padding:18px;}
 .error-msg { text-align:center; color:#e74c3c; font-size:0.88em; padding:18px;}
 </style>
@@ -339,6 +356,7 @@ margin-top:10px; height:900px;
 <body>
 <div class="container">
 <h2>セルフィール新宿・予約システム</h2>
+
 
 <div class="steps-indicator">
 <span class="stp on" id="stp1">1 選ぶ</span>
@@ -401,43 +419,121 @@ margin-top:10px; height:900px;
 <div class="step-title"><span class="step-badge">C</span>予約を申し込む</div>
 <div class="sec-c-inner">
 
-<!-- 2回目以上（フォーム＋LINE） -->
-<div id="secRepeat" style="display:none;">
-<span class="method-bar">📋 予約フォームから申し込む</span>
-<div class="flow-note">
-① 下のボタンで予約内容をコピー<br>
-② 予約フォームに貼り付け<br>
-③ <b>予約希望日時</b>等を追記して送信<br>
-<br>
+<!-- 申込方法の選択（Cの先頭） -->
+<div id="methodChooser">
+<div class="flow-note" style="margin-bottom:6px;">お申し込み方法をお選びください。下のボタンで、それぞれの場所へ移動します。</div>
+<button class="btn-gold" style="width:100%;margin-bottom:8px;" onclick="jumpTo('secForm')">📋 申込フォームで申し込む</button>
+<button class="btn-line" id="chooserLineBtn" style="display:none;" onclick="jumpTo('secRepeat')">💬 LINEで申し込む（2回目以上の方）</button>
+<div class="flow-note" id="chooserFirstNote" style="display:none;">※LINEでのご予約は、2回目以降の方のみとなります。はじめての方は申込フォームからお申し込みください。</div>
 </div>
-<button class="btn-dark" onclick="doCopy()">📋 予約内容をコピーする</button>
 
+<!-- 申込フォーム（全員共通） -->
+<div id="secForm">
+<span class="method-bar">📋 申込フォームから申し込む</span>
+<div class="flow-note">
+コース・オプションは上の「A 予約内容」に自動で入ります。あとは希望日時とお客様情報を入力して送信するだけです。<br>
+送信後、サロンから「予約内容確認メール」が届きます。内容をご確認のうえ返信いただくと【予約完了】です。
+</div>
+
+<div id="formMain">
+<label class="f-label">ご予約日・第1希望の時間<span class="f-req">必須</span></label>
+<input type="date" id="w1Date" class="f-full" onchange="updEnds()">
+<select id="w1Time" class="f-time" onchange="updEnds()"></select>
+<div class="f-end" id="w1End"></div>
+<div class="f-warn" id="w1Warn"></div>
+<div class="f-note">※ご来店は、ご予約時間の5〜10分前にお願いいたします。最終施術開始 20:00／施術終了 22:00</div>
+
+<label class="f-label">第2希望（任意）</label>
+<input type="date" id="w2Date" class="f-full">
+<select id="w2Time" class="f-time" onchange="updEnds()"></select>
+<div class="f-end" id="w2End"></div>
+<div class="f-warn" id="w2Warn"></div>
+<label class="f-label">第3希望（任意）</label>
+<input type="date" id="w3Date" class="f-full">
+<select id="w3Time" class="f-time" onchange="updEnds()"></select>
+<div class="f-end" id="w3End"></div>
+<div class="f-warn" id="w3Warn"></div>
+<div class="f-note">※ほかの日時のご希望等は、備考欄にご記載ください。</div>
+
+<label class="f-label">お名前<span class="f-req">必須</span></label>
+<div class="f-row">
+<input type="text" id="fLastName" placeholder="姓">
+<input type="text" id="fFirstName" placeholder="名">
+</div>
+<label class="f-label">ふりがな<span class="f-req">必須</span></label>
+<div class="f-row">
+<input type="text" id="fLastKana" placeholder="せい">
+<input type="text" id="fFirstKana" placeholder="めい">
+</div>
+
+<label class="f-label">メールアドレス<span class="f-req">必須</span></label>
+<input type="email" id="fEmail" placeholder="メールアドレス" style="width:100%;box-sizing:border-box;">
+<div class="f-note">※サロンからの「予約内容確認メール」は selfeel_shinjuku@yahoo.co.jp からお送りします。受け取れるよう設定をご確認ください。入力ミスがないか、送信前の確認画面でもう一度ご確認いただけます。</div>
+
+<label class="f-label">電話番号<span class="f-req">必須</span></label>
+<input type="tel" id="fPhone" placeholder="090-0000-0000" style="width:100%;box-sizing:border-box;" oninput="fmtPhone(this)">
+<div class="f-note">※携帯・スマホなどの番号をご入力ください。</div>
+
+<label class="f-label">サロンからの連絡方法<span class="f-req">必須</span></label>
+<label class="f-radio"><input type="radio" name="fContact" value="メールのみ希望">メールのみ希望</label>
+<label class="f-radio"><input type="radio" name="fContact" value="電話・メール両方OK">電話・メール両方OK</label>
+<div class="f-note">※「メールのみ」のご希望でも、メールで確認ができない場合や、ご予約時間にご来店されない際は、お電話させていただきます。</div>
+
+<label class="f-label">備考欄1（任意）</label>
+<textarea class="f-ta" id="fNote1" rows="3" placeholder="ご希望・ご要望など"></textarea>
+<label class="f-label">備考欄2（任意）</label>
+<textarea class="f-ta" id="fNote2" rows="3" placeholder="ほかの日時のご希望など"></textarea>
+
+<input type="text" id="fWebsite" style="display:none;" tabindex="-1" autocomplete="off">
+<div class="f-err" id="formErr"></div>
+<button class="btn-gold" style="width:100%;margin-top:16px;" onclick="showConfirmForm()">入力内容を確認する →</button>
+</div>
+
+<div id="formConfirm" style="display:none;">
+<div class="flow-note">内容に間違いがないかご確認ください。よろしければ「この内容で送信する」を押してください。</div>
+<div class="confirm-box" id="confirmText"></div>
+<button class="btn-gold" style="width:100%;" id="submitBtn" onclick="submitForm()">この内容で送信する</button>
+<button class="btn-back" onclick="backToForm()">⬅ 入力に戻る</button>
+</div>
+
+<div id="formDone" style="display:none;">
+<div class="confirm-box" style="text-align:center;">
+<b>送信しました</b><br><br>
+サロンからの「予約内容確認メール」をお待ちください。<br>
+内容をご確認のうえ返信いただくと【予約完了】です。
+</div>
+<div class="flow-note">心配な方は、下の申込内容をスクリーンショットで保存しておくと安心です。画像として保存するボタンも使えます。</div>
+<div class="confirm-box" id="doneText"></div>
+<button class="btn-gold" style="width:100%;margin-bottom:8px;" onclick="makeImage()">申込内容を画像で保存する</button>
+<button class="btn-dark" onclick="copyDone()">📋 申込内容をコピーする</button>
+<div id="doneImgWrap" style="display:none;margin-top:12px;">
+<div class="flow-note">下の画像を長押しすると、写真に保存できます。</div>
+<img id="doneImg" style="width:100%;border:1px solid #e5e0cd;border-radius:10px;">
+</div>
+</div>
+
+<div id="formFail" style="display:none;">
+<div class="f-err" style="display:block;">送信できませんでした。お手数ですが、下のボタンで予約内容をコピーして、LINE（2回目以上の方）またはお電話（03-3365-2880）でお申し込みください。</div>
+<button class="btn-dark" onclick="doCopy()">📋 予約内容をコピーする</button>
+</div>
+</div>
+
+<!-- 2回目以上（LINE） -->
+<div id="secRepeat" style="display:none;">
 <span class="method-bar">💬 LINEで予約を申し込む</span>
 <div class="flow-note">
-① 上のボタンで予約内容をコピー<br>
-② 下のLINEボタンをタップ<br>
-③ セルフィール新宿を送信先に選択して転送<br>
-④ 転送時のメッセージ欄、またはトーク画面で<b>予約希望日時</b>を入力して送信<br>
-<br>
+① 下の緑のボタンをタップ（予約内容は自動で入ります）<br>
+② セルフィール新宿を送信先に選択<br>
+③ 予約希望日時・お名前などを入力して送信<br>
 </div>
 <a id="lineBtn" class="btn-line" href="#" target="_blank">
 <span class="line-icon">💬</span>LINEで予約内容を転送する
 </a>
-
-<iframe class="form-frame" id="formFrameRepeat" src=""></iframe>
 </div>
 
-<!-- はじめて（フォームのみ・LINEなし） -->
+<!-- はじめて（LINE案内なし） -->
 <div id="secFirst" style="display:none;">
-<span class="method-bar">📋 予約フォームから申し込む</span>
-<div class="flow-note">
-① 下のボタンで予約内容をコピー<br>
-② 予約申込フォームに貼り付け<br>
-③ <b>予約希望日時</b>・お名前などを入力して送信<br>
-<br>
-</div>
-<button class="btn-dark" onclick="doCopy()">📋 予約内容をコピーする</button>
-<iframe class="form-frame" id="formFrameFirst" src=""></iframe>
+<div class="flow-note">※はじめての方は、上の申込フォームからお申し込みください（LINEでのご予約は2回目以降の方のみとなります）。</div>
 </div>
 
 </div>
@@ -482,14 +578,62 @@ let selOptions = new Set(); // 選んだオプションID
 // =====================================================
 // 起動
 // =====================================================
+// コンシェルジュからの引き継ぎ（URLパラメータ）
+// 例： ?g=男性&st=はじめて&age=35&c=C01:1,C07:0&o=O01,O04
+function applyHandoff() {
+try {
+const q = new URLSearchParams(location.search);
+if (!q.get('g') && !q.get('c')) return;
+const g = q.get('g');
+let gv = '';
+if (g) {
+gv = (g === 'male') ? '男性' : (g === 'female') ? '女性' : g;
+const gel = document.getElementById('gender');
+if (gel && (gv === '男性' || gv === '女性')) { gel.value = gv; onGenderChange(); }
+}
+const st = q.get('st');
+if (st) { const sel = document.getElementById('userStatus'); if (sel) sel.value = st; }
+const age = parseInt(q.get('age')) || 0;
+if (age >= 10 && age <= 99) document.getElementById('userAge').value = age;
+let applied = 0;
+const cs = q.get('c');
+if (cs) {
+cs.split(',').forEach(function(part) {
+const kv = part.split(':');
+const course = masterData.courses.find(function(x) { return x.id === kv[0]; });
+if (!course) return;
+if (gv && course.gender && course.gender !== gv) return;
+const vi = parseInt(kv[1]) || 0;
+if (course.variants && course.variants[vi]) { selCourses[course.id] = vi; applied++; }
+});
+}
+const os = q.get('o');
+if (os) {
+os.split(',').forEach(function(oid) {
+const op = masterData.options.find(function(x) { return x.id === oid; });
+if (op) { selOptions.add(oid); applied++; }
+});
+}
+renderAll();
+if (applied > 0) {
+const note = document.createElement('div');
+note.className = 'warn-line';
+note.style.color = '#178a4c';
+note.textContent = 'コンシェルジュで選んだ内容を引き継ぎました。内容をご確認ください。';
+const s1 = document.getElementById('step1');
+s1.parentNode.insertBefore(note, s1.nextSibling);
+}
+} catch (e) { /* 引き継ぎに失敗しても通常表示にする */ }
+}
+
 window.onload = function() {
 document.getElementById('availFrame').src = AVAIL_URL;
-document.getElementById('formFrameRepeat').src = FORMZU_URL;
-document.getElementById('formFrameFirst').src = FORMZU_URL;
+// テスト版：フォームズ埋め込みは使わない（内蔵フォームに置き換え）
 
 if (!GAS_URL_V2) {
 masterData = SAMPLE_DATA;
 renderAll();
+applyHandoff();
 return;
 }
 fetch(GAS_URL_V2)
@@ -502,6 +646,7 @@ return;
 }
 masterData = data;
 renderAll();
+applyHandoff();
 })
 .catch(function() {
 document.getElementById('courseList').innerHTML =
@@ -664,9 +809,36 @@ selOptions.delete(o.id);
 clist.innerHTML = '';
 let lastCat = null;
 
+// 表示順：カテゴリの塊ごとに並べる。
+// カテゴリ順は「並び順」の最小値があるカテゴリはその値で、無いカテゴリは
+// ボディ→トータル→フェイシャル→メンタル の順。カテゴリ内は並び順→一覧の順。
+const CAT_ORDER = ['ボディ', 'トータル', 'フェイス', 'メンタル'];
+const catMinSort = {};
 masterData.courses.forEach(function(c) {
-const cg = norm(c.gender);
-if (cg!== '共通' && cg!== '全員' && cg!== norm(gender)) return;
+const sv = (typeof c.sort === 'number' && c.sort > 0) ? c.sort : null;
+if (sv !== null && (catMinSort[c.category] === undefined || sv < catMinSort[c.category])) catMinSort[c.category] = sv;
+});
+function catRank(cat) {
+if (catMinSort[cat] !== undefined) return catMinSort[cat];
+const ci = CAT_ORDER.indexOf(cat);
+return 10000 + (ci >= 0 ? ci : 99);
+}
+const dispCourses = masterData.courses.map(function(c, i) { return { c: c, i: i }; })
+.filter(function(x) {
+const cg = norm(x.c.gender);
+return cg === '共通' || cg === '全員' || cg === norm(gender);
+})
+.sort(function(a, b) {
+const ra = catRank(a.c.category), rb = catRank(b.c.category);
+if (ra !== rb) return ra - rb;
+const sa = (typeof a.c.sort === 'number' && a.c.sort > 0) ? a.c.sort : 1000000 + a.i;
+const sb = (typeof b.c.sort === 'number' && b.c.sort > 0) ? b.c.sort : 1000000 + b.i;
+if (sa !== sb) return sa - sb;
+return a.i - b.i;
+})
+.map(function(x) { return x.c; });
+
+dispCourses.forEach(function(c) {
 
 if (c.category!== lastCat) {
 const lbl = document.createElement('div');
@@ -708,7 +880,7 @@ pricePart = '<span class="chip-price">' + yen(v.price) + '</span>';
 html += '<button type="button" class="chip' + (chipOn? ' on': '') + '"'
 + ' onclick="toggleVariant(\'' + c.id + '\',' + vi + ')"'
 + (block.kind? ' disabled': '') + '>'
-+ v.time + '分 ' + pricePart + '</button>';
++ fmt(v.time) + ' ' + pricePart + '</button>';
 });
 html += '</div>';
 
@@ -722,10 +894,10 @@ if (up) {
 const cur = getSelVariant(c);
 const dTime = up.time - cur.time;
 const dPrice = effPrice(up) - effPrice(cur);
-html += '<div class="upgrade-box show"><span>+' + dTime + '分（+' + yen(dPrice).slice(0) + '）で '
-+ up.time + '分コースにもできます</span>'
+html += '<div class="upgrade-box show"><span>+' + fmt(dTime) + '（+' + yen(dPrice).slice(0) + '）で '
++ fmt(up.time) + 'コースにもできます</span>'
 + '<button type="button" class="upgrade-btn" onclick="upgradeTo(\'' + c.id + '\')">'
-+ up.time + '分に変更</button></div>';
++ fmt(up.time) + 'に変更</button></div>';
 }
 }
 
@@ -760,14 +932,14 @@ let rhtml = '<div class="rec-box"><div class="rec-title">💡 あなたへのお
 recOpts.forEach(function(o) {
 const on = selOptions.has(o.id);
 const reason = o.reason || o.desc || '';
-rhtml += '<div class="rec-item"><div class="rec-body">'
+rhtml += '<div class="rec-item">'
 + '<div class="card-name-row"><b>' + o.name + '</b>' + mkBadge(o.badge)
 + (o.limited? limitedBadge(): '') + '</div>'
 + (reason? '<div class="rec-reason">' + reason + '</div>': '')
-+ '<div class="rec-price">' + (o.time > 0? fmt(o.time) + ' / ': '') + priceHtml(o) + '</div>'
-+ '</div>'
++ '<div class="rec-foot"><span class="rec-price">' + (o.time > 0? fmt(o.time) + ' / ': '') + priceHtml(o) + '</span>'
 + '<button type="button" class="rec-add-btn' + (on? ' on': '') + '" onclick="toggleOption(\'' + o.id + '\')">'
-+ (on? '✔ 追加済み': '＋ 追加') + '</button></div>';
++ (on? '✔ 追加済み': '＋ 追加') + '</button></div>'
++ '</div>';
 });
 rhtml += '</div>';
 recArea.innerHTML = rhtml;
@@ -922,11 +1094,14 @@ sum += ' / ' + yen(effPrice(o)) + '\n';
 });
 }
 sum += '\n合計：' + fmt(tp.t) + ' / ' + yen(tp.p);
-sum += '\n\n●下にある（C）「予約内容をコピーする」でこの内容が反映されます\n';
+sum += '\n';
 
 document.getElementById('summaryText').innerText = sum;
 
+initForm();
 document.getElementById('secRepeat').style.display = isRepeat? 'block': 'none';
+document.getElementById('chooserLineBtn').style.display = isRepeat? 'block': 'none';
+document.getElementById('chooserFirstNote').style.display = isFirst? 'block': 'none';
 document.getElementById('secFirst').style.display = isFirst? 'block': 'none';
 
 // LINE共有はリピーター（2回目以上）のみ
@@ -961,9 +1136,7 @@ window.scrollTo(0, 0);
 function doCopy() {
 const text = document.getElementById('summaryText').innerText;
 const isFirst = document.getElementById('userStatus').value === 'はじめて';
-const msg = isFirst
-? 'コピーしました！\n下の予約フォームに貼り付けて、予約希望日時・お名前などを入力して送信してください。'
-: 'コピーしました！\n予約フォームまたはLINEに貼り付け、予約希望日時・お名前などを入力して送信してください。';
+const msg = 'コピーしました！\nLINEに貼り付け、予約希望日時・お名前などを入力して送信してください。';
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(text).then(function() { alert(msg);}).catch(function() { fbCopy(text, msg);});
 } else {
@@ -979,6 +1152,193 @@ ta.focus(); ta.select();
 try { document.execCommand('copy'); alert(msg);}
 catch (e) { alert('コピーに失敗しました。手動でコピーしてください。');}
 document.body.removeChild(ta);
+}
+
+// =====================================================
+// 申込フォーム
+// =====================================================
+function jumpTo(id) {
+const el = document.getElementById(id);
+if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+let lastSubmitText = '';
+function timeOptions(sel, withBlank) {
+let h = '';
+if (withBlank) h += '<option value="">時間を選択</option>';
+for (let hh = 11; hh <= 20; hh++) {
+['00', '30'].forEach(function(mm) {
+if (hh === 20 && mm === '30') return;
+const t = hh + ':' + mm;
+h += '<option value="' + t + '">' + t + '</option>';
+});
+}
+sel.innerHTML = h;
+}
+function todayStr() {
+const d = new Date();
+const m = ('0' + (d.getMonth() + 1)).slice(-2);
+const dd = ('0' + d.getDate()).slice(-2);
+return d.getFullYear() + '-' + m + '-' + dd;
+}
+function initForm() {
+['w1Time', 'w2Time', 'w3Time'].forEach(function(id, idx) {
+timeOptions(document.getElementById(id), idx > 0);
+});
+const t = todayStr();
+['w1Date', 'w2Date', 'w3Date'].forEach(function(id) {
+const el = document.getElementById(id);
+el.min = t;
+});
+updEnds();
+}
+function fmtDate(ds) {
+if (!ds) return '';
+const p = ds.split('-');
+const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+return Number(p[1]) + '月' + Number(p[2]) + '日（' + w + '）';
+}
+function wishText(n) {
+const dv = document.getElementById('w' + n + 'Date').value;
+const tv = document.getElementById('w' + n + 'Time').value;
+if (!dv ||!tv) return '';
+return fmtDate(dv) + ' ' + tv + ' 施術開始';
+}
+function updEnds() {
+[1, 2, 3].forEach(function(n) {
+const endEl = document.getElementById('w' + n + 'End');
+const warnEl = document.getElementById('w' + n + 'Warn');
+const tv = document.getElementById('w' + n + 'Time').value;
+if (!tv) { endEl.innerText = ''; warnEl.innerText = ''; return;}
+const tp = calcTotal();
+const p = tv.split(':');
+let mins = Number(p[0]) * 60 + Number(p[1]) + tp.t;
+const eh = Math.floor(mins / 60), em = ('0' + (mins % 60)).slice(-2);
+endEl.innerText = '施術終了予定 ' + eh + ':' + em + '（合計 ' + fmt(tp.t) + '）';
+warnEl.innerText = mins > 22 * 60 ? '※22:00を過ぎるため、開始時間またはコースをご調整ください' : '';
+});
+}
+function fmtPhone(el) {
+let v = el.value.replace(/[^0-9]/g, '').slice(0, 11);
+if (v.length > 7) v = v.slice(0, 3) + '-' + v.slice(3, 7) + '-' + v.slice(7);
+else if (v.length > 3) v = v.slice(0, 3) + '-' + v.slice(3);
+el.value = v;
+}
+function formErr(msg) {
+const e = document.getElementById('formErr');
+if (!msg) { e.style.display = 'none'; e.innerText = ''; return;}
+e.innerText = msg;
+e.style.display = 'block';
+e.scrollIntoView({ behavior: 'smooth', block: 'center'});
+}
+function collectForm() {
+const contactEl = document.querySelector('input[name="fContact"]:checked');
+return {
+lastName: document.getElementById('fLastName').value.trim(),
+firstName: document.getElementById('fFirstName').value.trim(),
+lastKana: document.getElementById('fLastKana').value.trim(),
+firstKana: document.getElementById('fFirstKana').value.trim(),
+email: document.getElementById('fEmail').value.trim(),
+phone: document.getElementById('fPhone').value.trim(),
+contact: contactEl? contactEl.value: '',
+wish1: wishText(1), wish2: wishText(2), wish3: wishText(3),
+note1: document.getElementById('fNote1').value.trim(),
+note2: document.getElementById('fNote2').value.trim(),
+website: document.getElementById('fWebsite').value,
+summary: document.getElementById('summaryText').innerText,
+status: document.getElementById('userStatus').value,
+age: document.getElementById('userAge').value,
+gender: document.getElementById('gender').value
+};
+}
+function showConfirmForm() {
+const d = collectForm();
+if (!d.wish1) { formErr('ご予約日と第1希望の時間をお選びください。'); return;}
+if (!d.lastName ||!d.firstName) { formErr('お名前をご入力ください。'); return;}
+if (!d.lastKana ||!d.firstKana) { formErr('ふりがなをご入力ください。'); return;}
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { formErr('メールアドレスをご確認ください。'); return;}
+if (d.phone.replace(/[^0-9]/g, '').length < 10) { formErr('電話番号をご確認ください。'); return;}
+if (!d.contact) { formErr('サロンからの連絡方法をお選びください。'); return;}
+formErr('');
+let t = '\n' + d.summary + '\n';
+t += '\n\n第1希望：' + d.wish1 + '\n';
+if (d.wish2) t += '第2希望：' + d.wish2 + '\n';
+if (d.wish3) t += '第3希望：' + d.wish3 + '\n';
+t += '\n\n';
+t += 'お名前：' + d.lastName + ' ' + d.firstName + '（' + d.lastKana + ' ' + d.firstKana + '）\n';
+t += 'メールアドレス：' + d.email + '\n';
+t += '電話番号：' + d.phone + '\n';
+t += '連絡方法：' + d.contact + '\n';
+if (d.note1) t += '備考欄1：' + d.note1 + '\n';
+if (d.note2) t += '備考欄2：' + d.note2 + '\n';
+document.getElementById('confirmText').innerText = t;
+lastSubmitText = t;
+document.getElementById('formMain').style.display = 'none';
+document.getElementById('formConfirm').style.display = 'block';
+window.scrollTo(0, document.getElementById('secForm').offsetTop - 10);
+}
+function backToForm() {
+document.getElementById('formConfirm').style.display = 'none';
+document.getElementById('formMain').style.display = 'block';
+}
+function submitForm() {
+const btn = document.getElementById('submitBtn');
+btn.disabled = true;
+btn.innerText = '送信しています…';
+const d = collectForm();
+fetch(GAS_URL_V2, {
+method: 'POST',
+mode: 'no-cors',
+headers: { 'Content-Type': 'text/plain'},
+body: JSON.stringify(d)
+}).then(function() {
+document.getElementById('doneText').innerText = lastSubmitText;
+document.getElementById('formConfirm').style.display = 'none';
+document.getElementById('formDone').style.display = 'block';
+window.scrollTo(0, document.getElementById('secForm').offsetTop - 10);
+}).catch(function() {
+document.getElementById('formConfirm').style.display = 'none';
+document.getElementById('formFail').style.display = 'block';
+btn.disabled = false;
+btn.innerText = 'この内容で送信する';
+});
+}
+function copyDone() {
+const msg = 'コピーしました。メモアプリなどに貼り付けて保存できます。';
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(lastSubmitText).then(function() { alert(msg); }).catch(function() { fbCopy(lastSubmitText, msg); });
+} else {
+fbCopy(lastSubmitText, msg);
+}
+}
+function makeImage() {
+const fs = 30, lh = 47, pad = 44, W = 820;
+const cv = document.createElement('canvas');
+let ctx = cv.getContext('2d');
+ctx.font = fs + 'px sans-serif';
+const wrapped = [];
+lastSubmitText.split('\n').forEach(function(ln) {
+if (!ln) { wrapped.push(''); return; }
+let cur = '';
+for (const ch of ln) {
+if (ctx.measureText(cur + ch).width > W - pad * 2) { wrapped.push(cur); cur = ch; }
+else cur += ch;
+}
+wrapped.push(cur);
+});
+cv.width = W;
+cv.height = wrapped.length * lh + pad * 2;
+ctx = cv.getContext('2d');
+ctx.fillStyle = '#fffdf8';
+ctx.fillRect(0, 0, cv.width, cv.height);
+ctx.fillStyle = '#333333';
+ctx.font = fs + 'px sans-serif';
+ctx.textBaseline = 'top';
+wrapped.forEach(function(ln, i) { ctx.fillText(ln, pad, pad + i * lh); });
+document.getElementById('doneImg').src = cv.toDataURL('image/png');
+const wrap = document.getElementById('doneImgWrap');
+wrap.style.display = 'block';
+wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 </script>
 </body>
