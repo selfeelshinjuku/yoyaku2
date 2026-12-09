@@ -133,14 +133,14 @@ cursor: pointer; user-select: none;
 display: inline-flex; align-items: center; gap: 5px;
 -webkit-tap-highlight-color: transparent;
 }
-.chip.chip-price { color: var(--gold);}
-.chip.chip-orig { color: #bbb; text-decoration: line-through; font-size: 0.82em; font-weight: normal;}
-.chip.chip-first { color: #d94040;}
+.chip .chip-price { color: var(--gold);}
+.chip .chip-orig { color: #bbb; text-decoration: line-through; font-size: 0.82em; font-weight: normal;}
+.chip .chip-first { color: #d94040;}
 .chip.on {
 background: var(--gold); border-color: var(--gold); color: white;
 }
-.chip.on.chip-price,.chip.on.chip-first { color: white;}
-.chip.on.chip-orig { color: rgba(255,255,255,0.75);}
+.chip.on .chip-price,.chip.on .chip-first { color: white;}
+.chip.on .chip-orig { color: rgba(255,255,255,0.75);}
 .chip:active { transform: scale(0.97);}
 .course-card.disabled.chip { pointer-events: none;}
 
@@ -693,7 +693,7 @@ function limitedBadge() { return '<span class="badge badge-limited">期間限定
 function priceHtml(item) {
 if (hasFirstPrice(item)) {
 return '<span class="p-orig">' + yen(item.price) + '</span>'
-+ '<span class="p-first">✨ ' + yen(item.firstPrice) + '</span>';
++ '<span class="p-first">✨初回 ' + yen(item.firstPrice) + '</span>';
 }
 return '<span class="p-normal">' + yen(item.price) + '</span>';
 }
@@ -874,7 +874,7 @@ const chipOn = isSel && selCourses[c.id] === vi;
 let pricePart;
 if (hasFirstPrice(v)) {
 pricePart = '<span class="chip-orig">' + yen(v.price) + '</span>'
-+ '<span class="chip-first">' + yen(v.firstPrice) + '</span>';
++ '<span class="chip-first">初回 ' + yen(v.firstPrice) + '</span>';
 } else {
 pricePart = '<span class="chip-price">' + yen(v.price) + '</span>';
 }
@@ -1056,6 +1056,7 @@ const barReason = document.getElementById('barReason');
 btn.disabled =!!reason;
 barReason.textContent = reason;
 barReason.style.display = reason? 'block': 'none';
+updEnds();
 return tp;
 }
 
@@ -1206,6 +1207,19 @@ const tv = document.getElementById('w' + n + 'Time').value;
 if (!dv ||!tv) return '';
 return fmtDate(dv) + ' ' + tv + ' 施術開始';
 }
+function overClosing() {
+// 終了時刻が閉店（22:00）を過ぎてしまう希望があれば、その番号の配列を返す
+const tp = calcTotal();
+const over = [];
+[1, 2, 3].forEach(function(n) {
+const tv = document.getElementById('w' + n + 'Time').value;
+if (!tv) return;
+const p = tv.split(':');
+const mins = Number(p[0]) * 60 + Number(p[1]) + tp.t;
+if (mins > 22 * 60) over.push(n);
+});
+return over;
+}
 function updEnds() {
 [1, 2, 3].forEach(function(n) {
 const endEl = document.getElementById('w' + n + 'End');
@@ -1217,7 +1231,7 @@ const p = tv.split(':');
 let mins = Number(p[0]) * 60 + Number(p[1]) + tp.t;
 const eh = Math.floor(mins / 60), em = ('0' + (mins % 60)).slice(-2);
 endEl.innerText = '施術終了予定 ' + eh + ':' + em + '（合計 ' + fmt(tp.t) + '）';
-warnEl.innerText = mins > 22 * 60 ? '※22:00を過ぎるため、開始時間またはコースをご調整ください' : '';
+warnEl.innerText = mins > 22 * 60 ? '※この開始時間ですと、施術の終了が閉店の22:00を過ぎてしまいます。このままではお申し込みいただけないため、開始時間を早めるか、コース内容の見直しをお願いいたします。' : '';
 });
 }
 function fmtPhone(el) {
@@ -1256,6 +1270,8 @@ gender: document.getElementById('gender').value
 function showConfirmForm() {
 const d = collectForm();
 if (!d.wish1) { formErr('ご予約日と第1希望の時間をお選びください。'); return;}
+const overWishes = overClosing();
+if (overWishes.length) { formErr('第' + overWishes.join('・第') + '希望は、施術の終了が閉店の22:00を過ぎてしまいます。お手数ですが、開始時間を早めるか、コース内容を見直してから、もう一度ご確認ください。'); return;}
 if (!d.lastName ||!d.firstName) { formErr('お名前をご入力ください。'); return;}
 if (!d.lastKana ||!d.firstKana) { formErr('ふりがなをご入力ください。'); return;}
 if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { formErr('メールアドレスをご確認ください。'); return;}
@@ -1284,6 +1300,11 @@ document.getElementById('formConfirm').style.display = 'none';
 document.getElementById('formMain').style.display = 'block';
 }
 function submitForm() {
+if (overClosing().length) {
+backToForm();
+formErr('施術の終了が閉店の22:00を過ぎるご希望が含まれています。お手数ですが、開始時間を早めるか、コース内容を見直してから、もう一度ご確認ください。');
+return;
+}
 const btn = document.getElementById('submitBtn');
 btn.disabled = true;
 btn.innerText = '送信しています…';
