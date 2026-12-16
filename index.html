@@ -565,6 +565,8 @@ const GAS_URL_V2 = 'https://script.google.com/macros/s/AKfycbwjqPciyK083tSIHRThs
 const AVAIL_URL = "https://script.google.com/macros/s/AKfycbysmWbo5JHPRPMuAkdubDPMDeUEG4zn-aKuBjyUuCN3ix2S6F3C5HVlJhm1Xmeiddc/exec";
 const FORMZU_URL = "https://ws.formzu.net/sfgen/S967546633/";
 const LINE_URL = "https://lin.ee/pu5ytG2";
+// LINE申込（2回目以上）で希望日時を書き忘れないよう、転送・コピー文の一番上に付ける記入欄
+const LINE_DATETIME_PROMPT = '◉ご希望日時を記載してください\n\n▪️希望月日\n(                                )\n\n▪️施術開始時間\n(                                 )\n\n▪️第2希望の日時等\n(                                 )\n';
 
 
 // =====================================================
@@ -1156,7 +1158,7 @@ document.getElementById('secFirst').style.display = isFirst? 'block': 'none';
 
 // LINE共有はリピーター（2回目以上）のみ
 if (isRepeat) {
-const lt = encodeURIComponent(sum + '\n▼セルフィール新宿 公式LINE\n' + LINE_URL);
+const lt = encodeURIComponent(LINE_DATETIME_PROMPT + sum + '\n▼セルフィール新宿 公式LINE\n' + LINE_URL);
 document.getElementById('lineBtn').href = 'https://line.me/R/share?text=' + lt;
 }
 
@@ -1184,7 +1186,7 @@ window.scrollTo(0, 0);
 // コピー
 // =====================================================
 function doCopy() {
-const text = document.getElementById('summaryText').innerText;
+const text = LINE_DATETIME_PROMPT + document.getElementById('summaryText').innerText;
 const isFirst = document.getElementById('userStatus').value === 'はじめて';
 const msg = 'コピーしました！\nLINEに貼り付け、予約希望日時・お名前などを入力して送信してください。';
 if (navigator.clipboard && navigator.clipboard.writeText) {
