@@ -523,13 +523,16 @@ textarea.f-ta { width:100%; box-sizing:border-box; border:1px solid #ddd; border
 <div id="secRepeat" style="display:none;">
 <span class="method-bar">💬 LINEで予約を申し込む</span>
 <div class="flow-note">
-① 下の緑のボタンをタップ（予約内容は自動で入ります）<br>
-② セルフィール新宿を送信先に選択<br>
-③ 予約希望日時・お名前などを入力して送信<br>
+① 下の緑のボタンをタップ<br>
+② セルフィール新宿とのトーク画面が開き、予約内容が入力された状態になります<br>
+③ 一番上の欄にご希望日時を書き込んで、そのまま送信してください<br>
+※スマートフォンでLINEアプリが開きます。
 </div>
-<a id="lineBtn" class="btn-line" href="#" target="_blank">
-<span class="line-icon">💬</span>LINEで予約内容を転送する
+<a id="lineBtn" class="btn-line" href="#">
+<span class="line-icon">💬</span>LINEで予約内容を送る
 </a>
+<div class="flow-note" style="margin-top:10px;">うまく開かない方は、下のボタンで予約内容をコピーして、LINEのトーク画面に貼り付けてください。</div>
+<button class="btn-dark" onclick="doCopy()">📋 予約内容をコピーする</button>
 </div>
 
 <!-- はじめて（LINE案内なし） -->
@@ -565,7 +568,10 @@ const GAS_URL_V2 = 'https://script.google.com/macros/s/AKfycbwjqPciyK083tSIHRThs
 const AVAIL_URL = "https://script.google.com/macros/s/AKfycbysmWbo5JHPRPMuAkdubDPMDeUEG4zn-aKuBjyUuCN3ix2S6F3C5HVlJhm1Xmeiddc/exec";
 const FORMZU_URL = "https://ws.formzu.net/sfgen/S967546633/";
 const LINE_URL = "https://lin.ee/pu5ytG2";
-// LINE申込（2回目以上）で希望日時を書き忘れないよう、転送・コピー文の一番上に付ける記入欄
+// 公式LINEのベーシックID（@qyc6052b）。oaMessage形式でトーク画面を、予約文が入力された状態で開く
+// 共有転送（R/share）では送信前に日時を書き込めないため、この方式に変更（2026-12-16）
+const LINE_OA_MESSAGE_URL = "https://line.me/R/oaMessage/%40qyc6052b/?";
+// LINE申込（2回目以上）で希望日時を書き忘れないよう、送信文・コピー文の一番上に付ける記入欄
 const LINE_DATETIME_PROMPT = '◉ご希望日時を記載してください\n\n▪️希望月日\n(                                )\n\n▪️施術開始時間\n(                                 )\n\n▪️第2希望の日時等\n(                                 )\n';
 
 
@@ -1156,10 +1162,12 @@ document.getElementById('chooserLineNote').style.display = isRepeat? 'block': 'n
 document.getElementById('chooserFirstNote').style.display = isFirst? 'block': 'none';
 document.getElementById('secFirst').style.display = isFirst? 'block': 'none';
 
-// LINE共有はリピーター（2回目以上）のみ
+// LINE申込はリピーター（2回目以上）のみ
+// 公式LINEとのトーク画面を、希望日時欄＋予約内容が入力された状態で開く
+// お客様が日時を書き込んでから送信できる
 if (isRepeat) {
-const lt = encodeURIComponent(LINE_DATETIME_PROMPT + sum + '\n▼セルフィール新宿 公式LINE\n' + LINE_URL);
-document.getElementById('lineBtn').href = 'https://line.me/R/share?text=' + lt;
+const lt = encodeURIComponent(LINE_DATETIME_PROMPT + sum);
+document.getElementById('lineBtn').href = LINE_OA_MESSAGE_URL + lt;
 }
 
 document.getElementById('step1').style.display = 'none';
