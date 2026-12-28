@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -351,6 +352,27 @@ textarea.f-ta { width:100%; box-sizing:border-box; border:1px solid #ddd; border
 .confirm-box { background:#faf9f5; padding:16px; border-radius:10px; border:1px dashed #dcd8c0; font-size:0.92em; white-space:pre-wrap; color:#333; margin-bottom:12px;}
 .loading-msg { text-align:center; color:#aaa; font-size:0.88em; padding:18px;}
 .error-msg { text-align:center; color:#e74c3c; font-size:0.88em; padding:18px;}
+
+/* ===== 空き照合ポップアップ ===== */
+dialog.avail-dlg { border:none; border-radius:16px; padding:26px 22px 24px; width:min(400px,92vw); max-width:92vw; max-height:92dvh; margin:3dvh auto auto; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; color:#4a3428;}
+dialog.avail-dlg::backdrop { background:rgba(60,40,25,.45);}
+.avail-dlg h3 { margin:0 0 14px; font-size:1.05em; line-height:1.6;}
+.avail-dlg h3:focus { outline:none;}
+.avail-dlg p { line-height:1.9; margin:0 0 12px; white-space:pre-line;}
+.avail-dlg .avail-when { font-weight:bold; color:#c0392b; margin-bottom:8px;}
+.avail-dlg .avail-start { font-weight:bold; color:#b3541e; background:#fdf1e3; border-radius:10px; padding:12px 14px; margin:14px 0 16px;}
+.avail-dlg button { width:100%; margin-top:12px;}
+.avail-near { margin:16px 0 8px; background:#faf3ec; border:1px solid #e8d5c3; border-radius:10px; padding:14px 14px 12px;}
+.avail-near h4 { margin:0 0 10px; font-size:.95em; line-height:1.6;}
+.avail-near ul { list-style:none; margin:0; padding:0;}
+.avail-near li { display:block; padding:8px 10px; margin-bottom:4px; border-radius:8px; line-height:1.65; font-size:.95em;}
+.avail-near li:last-child { margin-bottom:0;}
+.avail-near li.avail-target { background:#fdeeda; font-weight:bold;}
+.avail-near .avail-day { display:block; white-space:nowrap;}
+.avail-near .avail-status { display:block; margin-top:2px; padding-left:1em;}
+.avail-near .avail-note { font-size:.82em; color:#8a6f5c; margin-top:10px; line-height:1.8;}
+.avail-dlg .avail-disclaimer { font-size:.82em; color:#8a6f5c; line-height:1.8; margin:14px 2px 4px;}
+.avail-flash { outline:3px solid #d96c2c !important; outline-offset:2px;}
 </style>
 </head>
 <body>
@@ -438,20 +460,20 @@ textarea.f-ta { width:100%; box-sizing:border-box; border:1px solid #ddd; border
 
 <div id="formMain">
 <label class="f-label">ご予約日・第1希望の時間<span class="f-req">必須</span></label>
-<input type="date" id="w1Date" class="f-full" onchange="updEnds()">
-<select id="w1Time" class="f-time" onchange="updEnds()"></select>
+<input type="date" id="w1Date" class="f-full" onchange="updEnds(); checkAvail(1)">
+<select id="w1Time" class="f-time" onchange="updEnds(); checkAvail(1)"></select>
 <div class="f-end" id="w1End"></div>
 <div class="f-warn" id="w1Warn"></div>
 <div class="f-note">※ご来店は、ご予約時間の5〜10分前にお願いいたします。最終施術開始 20:00／施術終了 22:00</div>
 
 <label class="f-label">第2希望（任意）</label>
-<input type="date" id="w2Date" class="f-full">
-<select id="w2Time" class="f-time" onchange="updEnds()"></select>
+<input type="date" id="w2Date" class="f-full" onchange="updEnds(); checkAvail(2)">
+<select id="w2Time" class="f-time" onchange="updEnds(); checkAvail(2)"></select>
 <div class="f-end" id="w2End"></div>
 <div class="f-warn" id="w2Warn"></div>
 <label class="f-label">第3希望（任意）</label>
-<input type="date" id="w3Date" class="f-full">
-<select id="w3Time" class="f-time" onchange="updEnds()"></select>
+<input type="date" id="w3Date" class="f-full" onchange="updEnds(); checkAvail(3)">
+<select id="w3Time" class="f-time" onchange="updEnds(); checkAvail(3)"></select>
 <div class="f-end" id="w3End"></div>
 <div class="f-warn" id="w3Warn"></div>
 <div class="f-note">※ほかの日時のご希望等は、備考欄にご記載ください。</div>
@@ -589,6 +611,12 @@ const LINE_DATETIME_PROMPT = '\n◉ここにご希望日時を記載してくだ
 let masterData = { courses: [], options: [], ngPairs: [], sets: []};
 let selCourses = {}; // コースID → 選んだ時間（variants の番号）
 let selOptions = new Set(); // 選んだオプションID
+let bookingSource = ''; // 流入元（例: org）。お客様向け表示には出さず、サロン宛て申込通知だけに使う
+let bookingRef = ''; // 直前のサイト（ドメイン等）。同じくサロン宛て通知だけに使う
+let bookingVisitCount = 0; // 訪問回数（サロンサイト、直行時は予約ページ）。同じくサロン宛て通知だけに使う
+let bookingFirstVisit = ''; // 初回訪問日（yyyy-MM-dd）
+let bookingVisitStart = 0; // 今回の訪問開始（秒）。滞在時間の計算用
+let bookingVisitScope = ''; // salon=サロンサイト訪問 / yoyaku=予約ページ訪問
 
 // =====================================================
 // 起動
@@ -648,7 +676,102 @@ s1.parentNode.insertBefore(wnote, note.nextSibling);
 } catch (e) { /* 引き継ぎに失敗しても通常表示にする */ }
 }
 
+function validRef(v) {
+return /^[a-z0-9][a-z0-9.-]{0,63}$/.test(v || '') ? v : '';
+}
+function refFromReferrer(refUrl) {
+// 直前のサイトを、ドメイン（またはSIDE-U等の場所コード）で返す。
+// 検索の言葉などの詳しい情報は取得できない前提。
+try {
+if (!refUrl) return '';
+const u = new URL(refUrl);
+const host = u.hostname.toLowerCase();
+if (host === 'selfeelshinjuku.github.io') {
+const seg = (u.pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
+return seg === 'yoyaku2' ? '' : validRef(seg);
+}
+return validRef(host);
+} catch (e) { return ''; }
+}
+function captureSource() {
+try {
+const q = new URLSearchParams(location.search);
+if (q.get('src') === 'org') {
+bookingSource = 'org';
+try { sessionStorage.setItem('selfeel_src', 'org'); } catch (e) {}
+} else {
+try { if (sessionStorage.getItem('selfeel_src') === 'org') bookingSource = 'org'; } catch (e) {}
+}
+// 直前のサイト: サロンサイトから引き継いだ ?ref= を最優先。
+// 無ければ同じタブで覚えた値、それも無ければ予約ページ直前のサイト。
+const refParam = validRef((q.get('ref') || '').toLowerCase());
+if (refParam) {
+bookingRef = refParam;
+try { sessionStorage.setItem('selfeel_ref', refParam); } catch (e) {}
+} else {
+try { bookingRef = validRef(sessionStorage.getItem('selfeel_ref') || ''); } catch (e) {}
+if (!bookingRef) {
+bookingRef = refFromReferrer(document.referrer);
+if (bookingRef) { try { sessionStorage.setItem('selfeel_ref', bookingRef); } catch (e) {} }
+}
+}
+// 訪問回数・初回訪問日・今回の滞在開始時刻。
+// サロンサイトから ?vc=&vf=&vs= で引き継いだ値を最優先し、同じタブ内は保持する。
+// 引き継ぎが無い直行の場合は、予約ページ自身の訪問回数を数える。
+const nowSec = Math.floor(Date.now() / 1000);
+function validVisit(c, f, st) {
+return c >= 1 && c <= 10000 && /^\d{4}-\d{2}-\d{2}$/.test(f || '') &&
+  st > 0 && st <= nowSec && nowSec - st < 7 * 24 * 3600;
+}
+function todayStr() {
+const d = new Date();
+return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+const vcParam = parseInt(q.get('vc') || '', 10) || 0;
+const vfParam = q.get('vf') || '';
+const vsParam = parseInt(q.get('vs') || '', 10) || 0;
+if (validVisit(vcParam, vfParam, vsParam)) {
+bookingVisitCount = vcParam;
+bookingFirstVisit = vfParam;
+bookingVisitStart = vsParam;
+bookingVisitScope = 'salon';
+try { sessionStorage.setItem('selfeel_visit', JSON.stringify({ c: vcParam, f: vfParam, s: vsParam })); } catch (e) {}
+} else {
+try {
+const saved = JSON.parse(sessionStorage.getItem('selfeel_visit') || 'null');
+if (saved && validVisit(saved.c, saved.f, saved.s)) {
+bookingVisitCount = saved.c;
+bookingFirstVisit = saved.f;
+bookingVisitStart = saved.s;
+bookingVisitScope = 'salon';
+}
+} catch (e) {}
+}
+if (!bookingVisitScope) {
+try {
+let c = parseInt(localStorage.getItem('selfeel_yoyaku_visit_count') || '0', 10) || 0;
+let f = localStorage.getItem('selfeel_yoyaku_first_visit') || '';
+let st = Number(sessionStorage.getItem('selfeel_yoyaku_visit_start') || 0);
+if (!st || st > Date.now()) {
+c += 1;
+if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) f = todayStr();
+st = Date.now();
+localStorage.setItem('selfeel_yoyaku_visit_count', String(c));
+localStorage.setItem('selfeel_yoyaku_first_visit', f);
+sessionStorage.setItem('selfeel_yoyaku_visit_start', String(st));
+}
+if (c < 1) { c = 1; f = todayStr(); }
+bookingVisitCount = c;
+bookingFirstVisit = f;
+bookingVisitStart = Math.floor(st / 1000);
+bookingVisitScope = 'yoyaku';
+} catch (e) {}
+}
+} catch (e) {}
+}
+
 window.onload = function() {
+captureSource();
 document.getElementById('availFrame').src = AVAIL_URL;
 // テスト版：フォームズ埋め込みは使わない（内蔵フォームに置き換え）
 
@@ -1299,6 +1422,201 @@ endEl.innerText = '施術終了予定 ' + eh + ':' + em + '（合計 ' + fmt(tp.
 warnEl.innerText = mins > 22 * 60 ? '※この開始時間ですと、施術の終了が閉店の22:00を過ぎてしまいます。このままではお申し込みいただけないため、開始時間を早めるか、コース内容の見直しをお願いいたします。' : '';
 });
 }
+
+// =====================================================
+// 空き照合ポップアップ（2026-12-28）
+// 予約状況シートの文章を Apps Script 側で読み取り、
+// masterData.availability に { 'YYYY-MM-DD': {ranges:[[開始分,終了分]], full, closed, waitlist} }
+// の形で入ってくる。読み取れない日・掲載範囲外の日は案内を出さない。
+// 判定: 開始時刻が受付時間帯の開始以降で、施術終了（開始＋合計時間）が
+// 受付時間帯の終わりまでに収まれば空き。
+// ※「11:00〜18:00受付中」は18:00に施術終了で収まる意味（16:00開始・
+//   合計2時間まで可）。施術前後の1時間の間隔は、予約状況の時間帯の
+//   書き方に含まれている前提のため、ここでは足さない。
+// 申込は止めない（案内のみ）。前日22時以降はキャンセル待ち案内を出さない。
+// =====================================================
+let availCurrent = null; // {n, date, time, waitOk}
+function availDeadline(dateStr) {
+  // 希望日の前日22:00（日本時間）
+  const p = dateStr.split('-');
+  const d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) - 1, 22 - 9, 0, 0));
+  return d.getTime();
+}
+function availShiftDate(dateStr, delta) {
+  const p = dateStr.split('-');
+  const d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + delta));
+  return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+function availFmtTime(min) {
+  return Math.floor(min / 60) + ':' + ('0' + (min % 60)).slice(-2);
+}
+function availFmtDuration(min) {
+  const h = Math.floor(min / 60), r = min % 60;
+  return h && r ? h + '時間' + r + '分' : h ? h + '時間' : r + '分';
+}
+function availStartRanges(a, totalMin) {
+  // 受付時間帯とコース合計時間から、開始できる時刻の範囲を出す。
+  // 例: 受付11:00〜18:00・合計2時間 → [[11:00, 16:00]]
+  if (!a || !a.ranges || !totalMin) return [];
+  const out = [];
+  a.ranges.forEach(function(r) {
+    const latest = r[1] - totalMin;
+    if (latest >= r[0]) out.push([r[0], latest]);
+  });
+  return out;
+}
+function availStartRangeText(a, totalMin) {
+  return availStartRanges(a, totalMin).map(function(r) {
+    return r[0] === r[1] ? availFmtTime(r[0]) : availFmtTime(r[0]) + '〜' + availFmtTime(r[1]);
+  }).join('、');
+}
+function availStartGuideText(a, totalMin, waitOk) {
+  // 希望日についての開始可能時刻の案内
+  const dur = '選択中のコース（合計' + availFmtDuration(totalMin) + '）';
+  if (a.closed) return 'この日はお休みです。';
+  if (a.ranges && a.ranges.length) {
+    const text = availStartRangeText(a, totalMin);
+    if (text) return dur + 'なら、\nこの日は' + text + '開始でご予約可能です。';
+    return dur + 'は、この日の受付時間帯に収まる開始時刻がありません。';
+  }
+  if (a.full && a.waitlist) {
+    return waitOk ? 'この日はキャンセル待ちのみの受付です。'
+                  : 'この日はキャンセル待ちのみですが、前日22時を過ぎているため受付できません。';
+  }
+  if (a.full) return 'この日は受付を締め切っています。';
+  return '';
+}
+function availStatusText(a, totalMin) {
+  if (!a) return '';
+  if (a.closed) return 'お休み';
+  if (a.ranges && a.ranges.length) {
+    const text = availStartRangeText(a, totalMin);
+    return text ? text + '開始可' : '開始できる時刻なし';
+  }
+  if (a.full && a.waitlist) return 'キャンセル待ちのみ';
+  if (a.full) return '受付締切';
+  return '';
+}
+function renderAvailNear(dateStr, totalMin) {
+  // 希望日を中心に前後各2日（計5日）の予約状況。掲載範囲外・読めない日は出さない。
+  const box = document.getElementById('availNear');
+  if (!box) return;
+  const avail = (masterData && masterData.availability) || {};
+  const youbi = ['日', '月', '火', '水', '木', '金', '土'];
+  let rows = '';
+  for (let delta = -2; delta <= 2; delta++) {
+    const ds = availShiftDate(dateStr, delta);
+    const a = avail[ds];
+    if (!a) continue;
+    const status = availStatusText(a, totalMin);
+    if (!status) continue;
+    const p = ds.split('-');
+    const wd = youbi[new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]))).getUTCDay()];
+    rows += '<li' + (delta === 0 ? ' class="avail-target"' : '') + '>'
+      + '<span class="avail-day">' + Number(p[1]) + '月' + Number(p[2]) + '日（' + wd + '）</span>'
+      + '<span class="avail-status">' + status + '</span></li>';
+  }
+  if (!rows) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = '<h4>前後の予約状況</h4><ul>' + rows + '</ul>'
+    + '<div class="avail-note">※開始可能な時刻は、<br>選択中のコース合計時間で計算しています。</div>';
+  box.style.display = 'block';
+}
+function checkAvail(n) {
+  try {
+    const dv = document.getElementById('w' + n + 'Date').value;
+    const tv = document.getElementById('w' + n + 'Time').value;
+    if (!dv || !tv) return;
+    const avail = (masterData && masterData.availability) || {};
+    const a = avail[dv];
+    if (!a) return; // 掲載範囲外・読み取れない日は案内なし
+    const tp = calcTotal();
+    if (!tp.t) return;
+    const p = tv.split(':');
+    const start = Number(p[0]) * 60 + Number(p[1]);
+    const end = start + tp.t;
+    const ok = !!(a.ranges && a.ranges.some(function(r) { return start >= r[0] && end <= r[1]; }));
+    if (ok) return;
+    // ここから「既に予約済み」案内
+    const waitOk = !a.closed && a.waitlist !== false && Date.now() < availDeadline(dv);
+    availCurrent = { n: n, date: dv, time: tv, waitOk: waitOk };
+    document.getElementById('availWhen').innerText = '第' + n + '希望：' + fmtDate(dv) + ' ' + tv + ' 施術開始';
+    document.getElementById('availMsg').innerText = waitOk
+      ? 'ご希望日時は既に予約済みです。\nキャンセル待ちで申し込む場合、下のボタンを押すと備考欄に自動で記載されます。'
+      : 'ご希望日時は既に予約済みです。\n別の日時をお選びください。';
+    document.getElementById('availStart').innerText = availStartGuideText(a, tp.t, waitOk);
+    renderAvailNear(dv, tp.t);
+    document.getElementById('availWaitBtn').style.display = waitOk ? 'block' : 'none';
+    const dlg = document.getElementById('availDlg');
+    if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+    else if (dlg && !dlg.open) dlg.setAttribute('open', '');
+    // 開いたときに先頭（タイトル・案内文）から見えるようにする。
+    // ボタンへフォーカスが移ると下部までスクロールしてしまうため、
+    // 見出しへフォーカスを移し、スクロール位置を先頭へ戻す。
+    if (dlg) {
+      const title = (typeof dlg.querySelector === 'function') ? dlg.querySelector('h3') : null;
+      if (title && typeof title.focus === 'function') {
+        try { title.focus({ preventScroll: true }); } catch (e) { try { title.focus(); } catch (e2) {} }
+      }
+      dlg.scrollTop = 0;
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(function() { dlg.scrollTop = 0; });
+      }
+    }
+  } catch (e) { /* 照合に失敗しても申込はそのまま進められる */ }
+}
+function availClose() {
+  const dlg = document.getElementById('availDlg');
+  if (dlg && typeof dlg.close === 'function' && dlg.open) dlg.close();
+  else if (dlg) dlg.removeAttribute('open');
+}
+function availBlurPicker() {
+  // ダイアログを閉じるとフォーカスが日時欄へ戻り、iPhoneで
+  // 時間の選択肢が再び開くことがあるため、戻ったフォーカスを外す。
+  const ae = document.activeElement;
+  if (ae && /^w[123](Date|Time)$/.test(ae.id || '') && typeof ae.blur === 'function') ae.blur();
+}
+function availFlash(el) {
+  if (!el || !el.classList) return;
+  el.classList.add('avail-flash');
+  setTimeout(function() { el.classList.remove('avail-flash'); }, 2400);
+}
+function availChange() {
+  availClose();
+  if (!availCurrent) return;
+  const el = document.getElementById('w' + availCurrent.n + 'Date');
+  if (!el) return;
+  // 日にち欄へ移動して強調し、日付選択を開く（時間の選択肢は開かない）。
+  // showPicker が使えない環境では focus＋click で開く。それでも開けない
+  // 場合は、スクロール＋強調表示のまま日にち欄をタップしてもらう。
+  el.scrollIntoView({ block: 'center' });
+  availFlash(el);
+  try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+  let opened = false;
+  if (typeof el.showPicker === 'function') {
+    try { el.showPicker(); opened = true; } catch (e) { opened = false; }
+  }
+  if (!opened && typeof el.click === 'function') {
+    try { el.click(); } catch (e) {}
+  }
+}
+function availWait() {
+  let note = null;
+  if (availCurrent && availCurrent.waitOk) {
+    note = document.getElementById('fNote1');
+    const line = 'キャンセル待ち希望（第' + availCurrent.n + '希望 ' + fmtDate(availCurrent.date) + ' ' + availCurrent.time + '〜）';
+    if (note && note.value.indexOf(line) < 0) {
+      note.value = note.value ? note.value + '\n' + line : line;
+    }
+  }
+  availClose();
+  availBlurPicker(); // 時間の選択肢を開かない
+  if (note) {
+    // 備考欄へ移動して強調し、自動で入ったことが分かるようにする
+    // （フォーカスは当てないのでキーボードは開かない）。
+    note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    availFlash(note);
+  }
+}
 function fmtPhone(el) {
 let v = el.value.replace(/[^0-9]/g, '').slice(0, 11);
 if (v.length > 7) v = v.slice(0, 3) + '-' + v.slice(3, 7) + '-' + v.slice(7);
@@ -1329,7 +1647,13 @@ website: document.getElementById('fWebsite').value,
 summary: document.getElementById('summaryText').innerText,
 status: document.getElementById('userStatus').value,
 age: document.getElementById('userAge').value,
-gender: document.getElementById('gender').value
+gender: document.getElementById('gender').value,
+src: bookingSource,
+ref: bookingRef,
+vc: bookingVisitCount,
+vf: bookingFirstVisit,
+vs: bookingVisitStart,
+vscope: bookingVisitScope
 };
 }
 var gmailWarned=false;
@@ -1443,5 +1767,16 @@ wrap.style.display = 'block';
 wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 </script>
+
+<dialog class="avail-dlg" id="availDlg">
+<h3 tabindex="-1" autofocus>ご希望日時について</h3>
+<p class="avail-when" id="availWhen"></p>
+<p id="availMsg"></p>
+<p class="avail-start" id="availStart"></p>
+<div class="avail-near" id="availNear" style="display:none;"></div>
+<p class="avail-disclaimer">※予約状況は目安です。<br>施術中・夜間・店休日は更新が遅れる場合があり、空きを確約するものではありません。<br>お申し込み後に確認してご連絡します。</p>
+<button class="btn-gold" id="availWaitBtn" onclick="availWait()">キャンセル待ちで申し込む</button>
+<button class="btn-back" onclick="availChange()">日時を変更する</button>
+</dialog>
 </body>
 </html>
