@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1600,21 +1599,24 @@ function availChange() {
   }
 }
 function availWait() {
-  let note = null;
+  let nextEl = null;
   if (availCurrent && availCurrent.waitOk) {
-    note = document.getElementById('fNote1');
+    const note = document.getElementById('fNote1');
     const line = 'キャンセル待ち希望（第' + availCurrent.n + '希望 ' + fmtDate(availCurrent.date) + ' ' + availCurrent.time + '〜）';
     if (note && note.value.indexOf(line) < 0) {
       note.value = note.value ? note.value + '\n' + line : line;
     }
+    // 備考欄へは飛ばず、入力の続きへ進む。
+    // 第1希望→第2希望の日にち欄、第2希望→第3希望の日にち欄、
+    // 第3希望→お名前欄。フォーカスは当てないので、選択肢や
+    // キーボードは開かず、スクロール＋強調表示のみ。
+    nextEl = document.getElementById(availCurrent.n < 3 ? 'w' + (availCurrent.n + 1) + 'Date' : 'fLastName');
   }
   availClose();
   availBlurPicker(); // 時間の選択肢を開かない
-  if (note) {
-    // 備考欄へ移動して強調し、自動で入ったことが分かるようにする
-    // （フォーカスは当てないのでキーボードは開かない）。
-    note.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    availFlash(note);
+  if (nextEl) {
+    nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    availFlash(nextEl);
   }
 }
 function fmtPhone(el) {
