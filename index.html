@@ -430,7 +430,7 @@ dialog.avail-dlg::backdrop { background:rgba(60,40,25,.45);}
 <button class="btn-back" onclick="backStep1()">⬅ メニューを選び直す</button>
 </div>
 
-<div class="section">
+<div class="section" style="padding-left:8px;padding-right:8px">
 <div class="step-title"><span class="step-badge">B</span>空き状況を確認する</div>
 <div class="section-note">予約内容の合計時間が、希望日で空いているか確認してください。</div>
 <div id="availNotice"></div><div id="availList" style="width:100%"><p>読み込み中…</p></div><div id="availBottom"></div>
@@ -791,7 +791,7 @@ function renderAvailList() {
       else if(v.ranges){st=v.ranges.map(function(r){return '<b style="color:#b3541e;font-size:1.08em">'+fmt(r[0])+'〜'+fmt(r[1])+'</b><br>ご予約受付中';}).join('<br>')+(v.waitlist?'<br><span style="color:#8a6f5c;font-size:.82em">その他の時間はキャンセル待ち受付中</span>':'');}
       else if(v.full&&v.waitlist){st='キャンセル待ち受付中';}
       else if(v.full){cls='color:#666';st='受付を締め切りました';}
-      return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #ead9c8;padding:12px 4px;'+cls+'"><div style="font-weight:bold;white-space:nowrap">'+(+p[1])+'月'+(+p[2])+'日（'+wd+'）</div><div style="text-align:right">'+st+'</div></div>';
+      return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #ead9c8;padding:12px 4px;'+cls+'"><div style="font-weight:bold;white-space:nowrap">'+(+p[1])+'月'+(+p[2])+'日（'+wd+'）</div><div style="text-align:right;white-space:nowrap">'+st+'</div></div>';
     }).join('');
     return '<div style="border:1px solid #e8d5c3;border-radius:14px;padding:8px 16px;margin:12px 0;background:#fff">'+rows+'</div>';
   }).join('') || '<p>予約状況は準備中です。</p>';
