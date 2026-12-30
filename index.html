@@ -1714,9 +1714,25 @@ function checkGmail(el){
     alert('Gmailアドレスをご入力いただきました。\n\nサロンからの確認メールが、届かない・迷惑メールに入ることがあります。\n\nスマートフォンのメールアドレスをお持ちの場合は、そちらがおすすめです。\n\nこのままGmailでもお申し込みいただけます。送信後は、迷惑メールフォルダもご確認ください。');
   }
 }
+function closedWishes() {
+  // 「本日分の受付は締切ました」「受付は締切ました」「お休みです」の日は申込を止める（2026-12-30）
+  const avail = (masterData && masterData.availability) || {};
+  const out = [];
+  for (let n = 1; n <= 3; n++) {
+    const dv = document.getElementById('w' + n + 'Date').value;
+    const tv = document.getElementById('w' + n + 'Time').value;
+    if (!dv || !tv) continue;
+    const a = avail[dv];
+    if (!a) continue;
+    if (a.closed || (a.full && !a.waitlist)) out.push(n);
+  }
+  return out;
+}
 function showConfirmForm() {
 const d = collectForm();
 if (!d.wish1) { formErr('ご予約日と第1希望の時間をお選びください。'); return;}
+const closed = closedWishes();
+if (closed.length) { formErr('第' + closed.join('・第') + '希望の日は、受付を締め切っているか、お休みのためお申し込みいただけません。別の日をお選びください。'); return;}
 const overWishes = overClosing();
 if (overWishes.length) { formErr('第' + overWishes.join('・第') + '希望は、施術の終了が閉店の22:00を過ぎてしまいます。お手数ですが、開始時間を早めるか、コース内容を見直してから、もう一度ご確認ください。'); return;}
 if (!d.lastName ||!d.firstName) { formErr('お名前をご入力ください。'); return;}
@@ -1747,6 +1763,8 @@ document.getElementById('formConfirm').style.display = 'none';
 document.getElementById('formMain').style.display = 'block';
 }
 function submitForm() {
+const closed2 = closedWishes();
+if (closed2.length) { backToForm(); formErr('第' + closed2.join('・第') + '希望の日は、受付を締め切っているか、お休みのためお申し込みいただけません。別の日をお選びください。'); return; }
 const violations = selectionViolations();
 if (violations.length) {
 backToForm();
