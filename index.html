@@ -433,7 +433,7 @@ dialog.avail-dlg::backdrop { background:rgba(60,40,25,.45);}
 <div class="section">
 <div class="step-title"><span class="step-badge">B</span>空き状況を確認する</div>
 <div class="section-note">予約内容の合計時間が、希望日で空いているか確認してください。</div>
-<iframe class="sheet-frame" id="availFrame" src=""></iframe>
+<div id="availNotice"></div><div id="availList" style="width:100%"><p>読み込み中…</p></div><div id="availBottom"></div>
 </div>
 
 <div class="section" style="padding: 24px 28px;">
@@ -771,9 +771,34 @@ bookingVisitScope = 'yoyaku';
 } catch (e) {}
 }
 
+
+function renderAvailList() {
+  var notes = masterData.availNotes || {};
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>');}
+  if (notes.notice) document.getElementById('availNotice').innerHTML = '<div style="border:2px solid #c0392b;background:#fff8f5;border-radius:14px;padding:16px;margin-bottom:12px"><b style="color:#c0392b">お知らせ</b><br>' + esc(notes.notice) + '</div>';
+  if (notes.bottom) document.getElementById('availBottom').innerHTML = '<div style="border:3px double #c9a27a;border-radius:14px;padding:16px;margin-top:12px">' + esc(notes.bottom) + '</div>';
+  var a = masterData.availability || {};
+  var keys = Object.keys(a).sort();
+  var weeks = {};
+  var youbi = ['日','月','火','水','木','金','土'];
+  function fmt(m){return Math.floor(m/60)+':'+('0'+(m%60)).slice(-2);}
+  keys.forEach(function(k){var p=k.split('-');var dt=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));var dow=(dt.getUTCDay()+6)%7;var mon=new Date(dt);mon.setUTCDate(dt.getUTCDate()-dow);var wk=mon.toISOString().slice(0,10);(weeks[wk]=weeks[wk]||[]).push(k);});
+  document.getElementById('availList').innerHTML = Object.keys(weeks).sort().map(function(wk){
+    var rows = weeks[wk].map(function(k){
+      var v=a[k];var p=k.split('-');var wd=youbi[new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).getUTCDay()];
+      var cls='',st='';
+      if(v.closed){cls='color:#888';st='お休み';}
+      else if(v.ranges){st=v.ranges.map(function(r){return '<b style="color:#b3541e;font-size:1.08em">'+fmt(r[0])+'〜'+fmt(r[1])+'</b><br>ご予約受付中';}).join('<br>')+(v.waitlist?'<br><span style="color:#8a6f5c;font-size:.82em">その他の時間はキャンセル待ち受付中</span>':'');}
+      else if(v.full&&v.waitlist){st='キャンセル待ち受付中';}
+      else if(v.full){cls='color:#666';st='受付を締め切りました';}
+      return '<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #ead9c8;padding:12px 4px;'+cls+'"><div style="font-weight:bold;white-space:nowrap">'+(+p[1])+'月'+(+p[2])+'日（'+wd+'）</div><div style="text-align:right">'+st+'</div></div>';
+    }).join('');
+    return '<div style="border:1px solid #e8d5c3;border-radius:14px;padding:8px 16px;margin:12px 0;background:#fff">'+rows+'</div>';
+  }).join('') || '<p>予約状況は準備中です。</p>';
+}
+
 window.onload = function() {
 captureSource();
-document.getElementById('availFrame').src = AVAIL_URL;
 // テスト版：フォームズ埋め込みは使わない（内蔵フォームに置き換え）
 
 if (!GAS_URL_V2) {
@@ -790,6 +815,7 @@ document.getElementById('courseList').innerHTML =
 return;
 }
 masterData = data;
+renderAvailList();
 renderAll();
 applyHandoff();
 })
