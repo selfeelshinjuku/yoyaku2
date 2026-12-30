@@ -396,7 +396,7 @@ dialog.avail-dlg::backdrop { background:rgba(60,40,25,.45);}
 <option value="2回目">2回目</option>
 <option value="3回目以上">3回目以上</option>
 </select>
-<input type="number" id="userAge" placeholder="年齢" min="1" max="99" oninput="renderAll()">
+<input type="text" inputmode="numeric" id="userAge" placeholder="年齢（半角数字）" oninput="ageInput(this)"><div class="q-note">※半角数字でご入力ください。全角数字は自動で半角に直ります。</div>
 <select id="gender" onchange="onGenderChange()">
 <option value="">性別を選択（必須）</option>
 <option value="男性">男性</option>
@@ -1584,10 +1584,13 @@ function checkAvail(n) {
     const ok = !!(a.ranges && a.ranges.some(function(r) { return start >= r[0] && end <= r[1]; }));
     if (ok) return;
     // ここから「既に予約済み」案内
-    const waitOk = !a.closed && a.waitlist !== false && Date.now() < availDeadline(dv);
+    const isClosedDay = a.closed || (a.full && !a.waitlist);
+    const waitOk = !isClosedDay && a.waitlist !== false && Date.now() < availDeadline(dv);
     availCurrent = { n: n, date: dv, time: tv, waitOk: waitOk };
     document.getElementById('availWhen').innerText = '第' + n + '希望：' + fmtDate(dv) + ' ' + tv + ' 施術開始';
-    document.getElementById('availMsg').innerText = waitOk
+    document.getElementById('availMsg').innerText = isClosedDay
+      ? (a.closed ? 'この日はお休みのため、ご予約いただけません。\n別の日をお選びください。' : 'この日は受付を締め切っているため、ご予約いただけません。\n別の日をお選びください。')
+      : waitOk
       ? 'ご希望日時は既に予約済みです。\nキャンセル待ちで申し込む場合、下のボタンを押すと備考欄に自動で記載されます。'
       : 'ご希望日時は既に予約済みです。\n別の日時をお選びください。';
     document.getElementById('availStart').innerText = availStartGuideText(a, tp.t, waitOk);
@@ -1727,6 +1730,12 @@ function closedWishes() {
     if (a.closed || (a.full && !a.waitlist)) out.push(n);
   }
   return out;
+}
+function ageInput(el) {
+  const before = el.value;
+  const after = before.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[^0-9]/g, '');
+  if (before !== after) el.value = after;
+  renderAll();
 }
 function showConfirmForm() {
 const d = collectForm();
