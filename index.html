@@ -1400,7 +1400,7 @@ return d.getFullYear() + '-' + m + '-' + dd;
 }
 function initForm() {
 ['w1Time', 'w2Time', 'w3Time'].forEach(function(id, idx) {
-timeOptions(document.getElementById(id), idx > 0);
+timeOptions(document.getElementById(id), true);
 });
 const t = todayStr();
 ['w1Date', 'w2Date', 'w3Date'].forEach(function(id) {
@@ -1429,7 +1429,7 @@ const over = [];
 [1, 2, 3].forEach(function(n) {
 const tv = document.getElementById('w' + n + 'Time').value;
 if (!tv) return;
-const p = tv.split(':');
+const p = (tv || '11:00').split(':');
 const mins = Number(p[0]) * 60 + Number(p[1]) + tp.t;
 if (mins > 22 * 60) over.push(n);
 });
@@ -1442,7 +1442,7 @@ const warnEl = document.getElementById('w' + n + 'Warn');
 const tv = document.getElementById('w' + n + 'Time').value;
 if (!tv) { endEl.innerText = ''; warnEl.innerText = ''; return;}
 const tp = calcTotal();
-const p = tv.split(':');
+const p = (tv || '11:00').split(':');
 let mins = Number(p[0]) * 60 + Number(p[1]) + tp.t;
 const eh = Math.floor(mins / 60), em = ('0' + (mins % 60)).slice(-2);
 endEl.innerText = '施術終了予定 ' + eh + ':' + em + '（合計 ' + fmt(tp.t) + '）';
@@ -1598,13 +1598,14 @@ function checkAvail(n) {
   try {
     const dv = document.getElementById('w' + n + 'Date').value;
     const tv = document.getElementById('w' + n + 'Time').value;
-    if (!dv || !tv) return;
+    if (!dv) return;
     const avail = (masterData && masterData.availability) || {};
     const a = avail[dv];
     if (!a) return; // 掲載範囲外・読み取れない日は案内なし
+    if (!tv && !(a.closed || (a.full && !a.waitlist))) return; // 時間未選択では案内しない（お休み・締切のみ日付で案内）
     const tp = calcTotal();
     if (!tp.t) return;
-    const p = tv.split(':');
+    const p = (tv || '11:00').split(':');
     const start = Number(p[0]) * 60 + Number(p[1]);
     const end = start + tp.t;
     const ok = !!(a.ranges && a.ranges.some(function(r) { return start >= r[0] && end <= r[1]; }));
@@ -1613,7 +1614,7 @@ function checkAvail(n) {
     const isClosedDay = a.closed || (a.full && !a.waitlist);
     const waitOk = !isClosedDay && a.waitlist !== false && Date.now() < availDeadline(dv);
     availCurrent = { n: n, date: dv, time: tv, waitOk: waitOk };
-    document.getElementById('availWhen').innerText = '第' + n + '希望：' + fmtDate(dv) + ' ' + tv + ' 施術開始';
+    document.getElementById('availWhen').innerText = '第' + n + '希望：' + fmtDate(dv) + (tv ? ' ' + tv + ' 施術開始' : '');
     document.getElementById('availMsg').innerText = isClosedDay
       ? (a.closed ? 'この日はお休みのため、ご予約いただけません。\n別の日をお選びください。' : 'この日は受付を締め切っているため、ご予約いただけません。\n別の日をお選びください。')
       : waitOk
